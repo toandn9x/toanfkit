@@ -8,8 +8,7 @@ const route = 'public/tools/photo-editor'
 fs.mkdirSync(route,{recursive:true})
 fs.writeFileSync(route+'/index.html',fs.readFileSync('index.html','utf8')
  .replaceAll('"dist/', '"../../dist/')
- .replace('<body>', '<body data-editor>')
- .replace(/<title>.*?<\/title>/,'<title>Photo Editor | ToanKit</title>'))
+ .replace('<body>', '<body data-editor>'))
 
 const {zipSync}=require('fflate')
 const assets=['index.html','tools/photo-editor/index.html','dist/app.js','dist/app.css','dist/reader.js']

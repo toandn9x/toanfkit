@@ -61,7 +61,27 @@ async function pdf(f,mode){
 }
 add(4,Minimize2,'Nén ảnh','Giảm dung lượng ảnh bằng JPEG',picture('jpeg'),imageInput+'Chất lượng (%)<input id=quality type=number min=1 max=100 value=75 required>','Nén ảnh')
 add(5,Files,'Gộp PDF','Ghép nhiều tệp PDF thành một',f=>pdf(f,'merge'),pdfInput.replace('required','multiple required')+'<p id=order>Chọn nhiều tệp cùng lúc.</p>','Gộp PDF')
-add(6,Braces,'Định dạng JSON','Kiểm tra và làm đẹp mã JSON',f=>JSON.stringify(JSON.parse(f.value),null,2),'','Định dạng')
+function layoutJSON(source,pretty){
+ // Validate the document, but keep the original numeric literals and property order.
+ JSON.parse(source)
+ const tokens=source.match(/"(?:[^"\\]|\\.)*"|[{}\[\],:]|[^\s{}\[\],:"]+/g)
+ if(!pretty)return tokens.join('')
+ let depth=0,output=''
+ const newline=()=>'\n'+'  '.repeat(Math.min(depth,80))
+ for(let i=0;i<tokens.length;i++){
+  const t=tokens[i]
+  if(t==='{'||t==='['){
+   output+=t
+   if(tokens[i+1]==='}'||tokens[i+1]===']')output+=tokens[++i]
+   else{depth++;output+=newline()}
+  }else if(t==='}'||t===']'){
+   depth--;output+=newline()+t
+  }else if(t===',')output+=t+newline()
+  else output+=t===':'?': ':t
+ }
+ return output
+}
+add(6,Braces,'Định dạng JSON','Kiểm tra và làm đẹp mã JSON',f=>layoutJSON(f.value,true),'','Định dạng')
 add(9,QrCode,'Tạo mã QR','Tạo mã QR từ liên kết hoặc văn bản',async f=>(await fetch(await QR.toDataURL(f.value,{width:640}))).blob(),'','Tạo mã QR')
 add(7,Type,'Đếm từ','Đếm từ, ký tự và dòng văn bản',f=>[(f.value.match(/\S+/gu)||[]).length+' từ',[...f.value].length+' ký tự',f.value.split('\n').length+' dòng'].join(' · '),'','Đếm từ')
 add(8,Palette,'Chọn màu','Lấy mã màu HEX, RGB và HSL',f=>{
@@ -74,8 +94,13 @@ add(4,Scan,'Đổi kích thước ảnh','Giữ tỷ lệ và xuất ảnh PNG',
 add(4,FileImage,'Ảnh sang WebP','Chuyển ảnh PNG, JPEG sang WebP',picture('webp'),imageInput)
 add(5,FileMinus,'Trích trang PDF','Lưu các trang đã chọn vào PDF mới',f=>pdf(f,'extract'),pdfInput+'Số trang hoặc khoảng trang<input id=pages placeholder="1, 3-5" required>')
 add(6,Link,'Mã hóa URL','Encode hoặc decode thành phần URL',f=>$('#mode').selectedIndex?decodeURIComponent(f.value):encodeURIComponent(f.value),modes('Mã hóa','Giải mã'))
-add(6,Binary,'Base64','Mã hóa và giải mã văn bản UTF-8',f=>$('#mode').selectedIndex?new TextDecoder().decode(Uint8Array.from(atob(f.value),c=>c.charCodeAt(0))):btoa(Array.from(new TextEncoder().encode(f.value),n=>String.fromCharCode(n)).join('')),modes('Mã hóa','Giải mã'))
-add(6,FileCode,'Thu gọn JSON','Xóa khoảng trắng thừa trong JSON',f=>JSON.stringify(JSON.parse(f.value)))
+add(6,Binary,'Base64','Mã hóa và giải mã văn bản UTF-8',f=>{
+ if(!$('#mode').selectedIndex)return btoa(Array.from(new TextEncoder().encode(f.value),n=>String.fromCharCode(n)).join(''))
+ try{
+  return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(Uint8Array.from(atob(f.value),c=>c.charCodeAt(0)))
+ }catch{throw Error('Cần chuỗi Base64 chứa văn bản UTF-8 hợp lệ.')}
+},modes('Mã hóa','Giải mã'))
+add(6,FileCode,'Thu gọn JSON','Xóa khoảng trắng thừa trong JSON',f=>layoutJSON(f.value,false))
 add(7,CaseSensitive,'Đổi kiểu chữ','Chuyển chữ hoa hoặc chữ thường',f=>$('#mode').selectedIndex?f.value.toLowerCase():f.value.toUpperCase(),modes('CHỮ HOA','chữ thường'))
 add(7,ListFilter,'Lọc dòng trùng','Giữ lại một bản của mỗi dòng',f=>[...new Set(f.value.split('\n'))].join('\n'))
 add(7,ArrowDownAZ,'Sắp xếp dòng','Sắp xếp văn bản theo bảng chữ cái',f=>f.value.split('\n').sort((a,b)=>a.localeCompare(b,'vi')).join('\n'))
@@ -88,14 +113,27 @@ const featured=install(add,tools)
 function modes(a,b){return '<textarea required placeholder="Nhập văn bản..."></textarea><select id=mode><option>'+a+'</option><option>'+b+'</option></select>'}
 
 const search=$('.search input'), modal=$('dialog')
-let view=0, fav=JSON.parse(localStorage.fav||'[]'),recent=JSON.parse(localStorage.recent||'[]')
+function preference(key){
+ try{return localStorage.getItem(key)}catch{return null}
+}
+function remember(key,value){
+ // Keep the current session usable when storage is blocked or full.
+ try{localStorage.setItem(key,value)}catch{}
+}
+function savedTools(key){
+ try{
+  const ids=JSON.parse(preference(key))
+  return Array.isArray(ids)?[...new Set(ids.filter(id=>Number.isInteger(id)&&tools[id]))]:[]
+ }catch{return []}
+}
+let view=0, fav=savedTools('fav'),recent=savedTools('recent').slice(0,12)
 function theme(dark){
  document.body.classList.toggle('dark',dark)
  $('#theme').replaceChildren(icon(dark?Sun:Moon))
- localStorage.theme=dark?'dark':'light'
+ remember('theme',dark?'dark':'light')
 }
-theme(localStorage.theme==='dark')
-$('#theme').onclick=()=>theme(localStorage.theme!=='dark')
+theme(preference('theme')==='dark')
+$('#theme').onclick=()=>theme(!document.body.classList.contains('dark'))
 $('#menu').onclick=()=>document.body.classList.add('open')
 $('#shade').onclick=()=>document.body.classList.remove('open')
 function list(i){
@@ -137,25 +175,36 @@ function block(title,symbol,items){
  card.firstChild.onclick=()=>openTool(t)
  const star=card.lastChild
  star.append(icon(Star));star.classList.toggle('on',saved)
- star.onclick=()=>{fav=saved?fav.filter(x=>x!==t.id):[t.id,...fav];localStorage.fav=JSON.stringify(fav);render()}
+ star.onclick=()=>{fav=saved?fav.filter(x=>x!==t.id):[t.id,...fav];remember('fav',JSON.stringify(fav));render()}
  grid.append(card)
  }
 }
 search.oninput=render
 document.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!modal.open){e.preventDefault();search.focus();search.select()}}
+const homeTitle=document.title
 let disposeEditor,disposeTool
 let url
 function cleanup(){if(url)URL.revokeObjectURL(url);url=null}
-$('#close').onclick=()=>modal.close()
-modal.onclose=()=>{
- if(disposeEditor && location.protocol!=='file:')history.replaceState(null,'','/')
+$('#close').onclick=closeTool
+modal.oncancel=e=>{e.preventDefault();closeTool()}
+function closeTool(){
+ if(!modal.open)return
+ modal.close()
+ if(disposeEditor){
+  document.title=homeTitle
+  if(location.protocol!=='file:'&&location.pathname.endsWith('/tools/photo-editor/')){
+   if(history.state?.fromKit)history.back()
+   else history.replaceState(null,'','/')
+  }
+ }
  disposeEditor?.();disposeEditor=null;disposeTool?.();disposeTool=null;modal.classList.remove('wide');cleanup();$('#work').replaceChildren()}
 function openTool(t){
  recent=[t.id,...recent.filter(id=>id!==t.id)].slice(0,12)
- localStorage.recent=JSON.stringify(recent)
+ remember('recent',JSON.stringify(recent))
  if(view===3)render()
  if(t===editor){
-  if(location.protocol!=='file:'&&!location.pathname.endsWith('/tools/photo-editor/'))history.pushState(null,'','/tools/photo-editor/')
+  if(location.protocol!=='file:'&&!location.pathname.endsWith('/tools/photo-editor/'))history.pushState({fromKit:true},'','/tools/photo-editor/')
+  document.title='Photo Editor | '+homeTitle.split(' | ')[0]
   disposeEditor=photoEditor(modal);modal.showModal();return
  }
  $('#work').innerHTML='<h2>'+t.name+'</h2><p>'+t.desc+'</p><form>'+(t.fields||'<textarea placeholder="Nhập nội dung..." required></textarea>')+'<button class="primary">'+t.action+'</button></form><output></output>'
@@ -226,5 +275,5 @@ render()
 if(document.body.hasAttribute('data-editor'))openTool(editor)
 window.onpopstate=()=>{
  if(location.pathname.endsWith('/tools/photo-editor/')){if(!modal.open)openTool(editor)}
- else if(disposeEditor)modal.close()
+ else if(disposeEditor)closeTool()
 }

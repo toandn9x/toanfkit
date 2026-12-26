@@ -149,7 +149,11 @@ export function extra(tool,{pdf,image,input,select,range,canvas,encode,node,file
  tool('Unix Timestamp Converter',6,Clock,'Đổi Unix timestamp','Đổi giữa giây, mili giây và thời gian ISO 8601',(f,form)=>{
   const v=f.value.trim(),mode=form.elements.mode.value
   if(mode!=='ISO 8601'&&!/^-?\d+$/.test(v))throw Error('Nhập một số nguyên.')
-  if(mode==='ISO 8601'&&!/^\d{4}-\d\d-\d\dT.*(Z|[+-]\d\d:\d\d)$/i.test(v))throw Error('Ví dụ 2026-01-01T00:00:00Z')
+  if(mode==='ISO 8601'){
+   if(!/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)$/i.test(v))throw Error('Ví dụ 2026-01-01T00:00:00Z')
+   const day=v.slice(0,10),midnight=new Date(day+'T00:00:00Z')
+   if(isNaN(midnight.getTime())||midnight.toISOString().slice(0,10)!==day)throw Error('Ngày không hợp lệ.')
+  }
   const date=new Date(mode==='ISO 8601'?v:Number(v)*(mode==='Giây'?1000:1))
   if(isNaN(date.getTime()))throw Error('Thời gian không hợp lệ.')
   return date.toISOString()+'\n'+date.toLocaleString('vi-VN')+' (giờ máy)\n'+Math.floor(date/1000)+' giây\n'+date.getTime()+' ms'

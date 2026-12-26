@@ -63,6 +63,25 @@ exports.extra=async(p,file)=>{
  await open(2);await p.fill('textarea','{');await p.click('form .primary')
  assert.match(await p.innerText('output'),/Không thể xử lý/)
  await p.click('#close')
+ const exact=String.raw`{"id":9007199254740993,"a":[1e400,0.00,-0],"s":" , ] } \" : ","empty":{},"empty":[]}`
+ for(const id of [2,11]){
+  await open(id)
+  await p.fill('textarea',exact)
+  await run(p)
+  const output=await content(p)
+  if(id===2){
+   assert.match(output,/9007199254740993/)
+   assert.match(output,/1e400/)
+   assert.deepEqual(JSON.parse(output),JSON.parse(exact))
+  }else assert.equal(output,exact)
+  await p.click('#close')
+ }
+ await open(10)
+ await p.fill('textarea','/w==')
+ await p.selectOption('#mode',{index:1})
+ await p.click('form .primary')
+ assert.match(await p.innerText('output'),/Không thể xử lý/)
+ await p.click('#close')
  for(let i=34;i<49;i++){
   await open(i)
   console.log(i,await p.innerText('dialog h2'))
@@ -127,7 +146,7 @@ exports.extra=async(p,file)=>{
    card.querySelector('.tool').click()
    const dialog=document.querySelector('dialog')
    if(dialog.scrollWidth>dialog.clientWidth+1)bad.push(card.dataset.id)
-   await new Promise(resolve=>{dialog.addEventListener('close',resolve,{once:true});dialog.close()})
+   document.querySelector('#close').click()
   }
   return bad
  })

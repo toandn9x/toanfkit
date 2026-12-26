@@ -34,6 +34,17 @@ const assert=require('node:assert/strict')
  }
  await require('./popular-test.cjs')(p,file,png)
  await require('./verify.cjs').extra(p,file)
+ const reviews=await Promise.allSettled(['tools','editor'].map(async name=>{
+  const tab=await browser.newPage()
+  try{
+   tab.setDefaultTimeout(8000)
+   tab.on('pageerror',e=>errors.push(name+': '+e.message))
+   await tab.goto(require('node:url').pathToFileURL(__dirname+'/public/index.html').href)
+   await require('./'+name+'-review.cjs')(tab)
+  }finally{await tab.close()}
+ }))
+ const failures=reviews.filter(review=>review.status==='rejected')
+ if(failures.length)throw new AggregateError(failures.map(f=>f.reason),'Regression tests failed')
  await p.locator('.tool').first().click()
  const sample=await p.evaluate(()=>{
   const c=document.createElement('canvas')

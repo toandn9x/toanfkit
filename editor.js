@@ -80,6 +80,7 @@ export function photoEditor(modal){
  const selected=()=>s?.layers[index]
  const bitmaps=new Set()
  function push(){
+  if(history[pos]===s)return
   history.splice(++pos,Infinity,s)
   if(history.length>80){history.shift();pos--}
   buttons()
@@ -127,6 +128,8 @@ export function photoEditor(modal){
  }
  handle.onpointerdown=e=>{
   if(!e.isPrimary||e.button!==0||drag)return
+  // Commit focused text properties before pointer capture suppresses blur.
+  if(panel.contains(document.activeElement))document.activeElement.blur()
   e.preventDefault()
   const l=selected(),[x,y,w,h]=bounds(l)
   const center=new DOMMatrix(l.matrix).transformPoint({x:x+w/2,y:y+h/2})
@@ -163,7 +166,10 @@ export function photoEditor(modal){
   crop=drag=null;box.hidden=$('#crop').disabled=true
  }
  function restore(n){
-  if(!history[n])return
+  if(!history[n]||drag)return
+  if(mode==='export'&&(s.w!==history[n].w||s.h!==history[n].h)){
+   ew.value=history[n].w;eh.value=history[n].h
+  }
   s=history[pos=n];index=-1;clear();buttons();rebuild();inspect()
  }
  $('#undo').onclick=()=>restore(pos-1)
@@ -323,10 +329,14 @@ export function photoEditor(modal){
   for(let i=s.layers.length-1;i>=0;i--){
    const l=s.layers[i],r=document.createElement('div');r.className='edrow';host.append(r)
    action(r,l.text||modes[l.kind][0],()=>{index=i;mode='move';clear();draw();inspect()}).classList.toggle('active',index===i)
-   action(r,l.hidden?'Hiện':'Ẩn',()=>{index=i;patch({hidden:!l.hidden});finish()})
+   action(r,l.hidden?'Hiện':'Ẩn',()=>{
+    s={...s,layers:s.layers.map((layer,k)=>i===k?{...layer,hidden:!layer.hidden}:layer)}
+    if(index===i)index=-1
+    finish()
+   })
    for(const d of [1,-1])action(r,d>0?'↑':'↓',()=>{
     const layers=s.layers.slice();layers.splice(i,1);layers.splice(i+d,0,l)
-    s={...s,layers};mode='move';index=i+d;finish()
+    clear();s={...s,layers};mode='move';index=i+d;finish()
    }).disabled=!s.layers[i+d]
   }
   action(host,'Ảnh nền',()=>choose('adjust'))
@@ -429,7 +439,7 @@ export function photoEditor(modal){
  root.ondrop=e=>{e.preventDefault();load(e.dataTransfer.files[0],!!s)}
  function paste(e){if(e.clipboardData.files.length){e.preventDefault();load(e.clipboardData.files[0],!!s)}}
  function keys(e){
-  if(!s||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return
+  if(!s||drag||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();restore(pos+(e.shiftKey?1:-1))}
   if(e.key==='Delete')remove()
   if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&shortcuts[e.key.toLowerCase()])choose(shortcuts[e.key.toLowerCase()])

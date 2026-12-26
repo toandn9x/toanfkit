@@ -104,11 +104,13 @@ const units={
 }
 function convert(f,form){
  const {unit,from,to}=vals(form),n=Number(f.value),u=units[unit]
- let answer=n*u[from]/u[to]
+ if(from===to)return n+' '+from+' = '+n+' '+to
+ let answer=n*(u[from]/u[to])
  if(unit==='Nhiệt độ'){
   const c=from==='K'?n-273.15:from==='°F'?(n-32)/1.8:n
   answer=to==='K'?c+273.15:to==='°F'?c*1.8+32:c
  }
+ if(!Number.isFinite(answer))throw Error('Kết quả vượt giới hạn biểu diễn số.')
  return n+' '+from+' = '+Number(answer.toPrecision(12))+' '+to
 }
 function unitSetup(form){
@@ -127,8 +129,8 @@ function regex(f,form){
    let m,rows=[]
    while((m=re.exec(str))){
     rows.push(m.index+' → '+(m.index+m[0].length)+'   '+JSON.stringify([...m]))
-    if(rows.length===500||!re.global)break
-    if(!m[0].length)re.lastIndex+=re.unicode&&str.codePointAt(re.lastIndex)>65535?2:1
+    if(rows.length>500||!re.global)break
+    if(!m[0].length)re.lastIndex+=(re.unicode||re.unicodeSets)&&str.codePointAt(re.lastIndex)>65535?2:1
    }
    postMessage(rows)
   }catch(e){postMessage(e.message)}
@@ -142,7 +144,7 @@ function regex(f,form){
   worker.onmessage=({data})=>{
    stop()
    if(typeof data==='string')reject(Error(data))
-   else resolve((data.length===500?'500+':data.length)+' kết quả\n'+data.join('\n'))
+   else resolve((data.length>500?'500+':data.length)+' kết quả\n'+data.slice(0,500).join('\n'))
   }
   worker.postMessage([f.value,flags,subject])
  })
@@ -225,7 +227,8 @@ function studioSetup(form){
     const card=node('div')
     card.dataset.page=i;card.dataset.angle=0
     const page=await doc.getPage(i)
-    const {c}=await renderPage(doc,i,140/Math.max(page.view[2],page.view[3]))
+    const {width,height}=page.getViewport({scale:1})
+    const {c}=await renderPage(doc,i,140/Math.max(width,height))
     if(id!==version)return
     card.append(c,node('strong','Trang '+i))
     const row=node('div')
@@ -261,13 +264,15 @@ async function studio(f,form){
  }
  pages.forEach((p,i)=>{
   out.addPage(p)
-  const rot=(p.getRotation().angle+ +cards[i].dataset.angle)%360
+  const rot=((p.getRotation().angle+ +cards[i].dataset.angle)%360+360)%360
   p.setRotation(degrees(rot))
   if(stamp){
-   const {width:w,height:h}=p.getSize(),width=(rot%180?h:w)*.8,height=width/16
-   const x=width/8,y=place==='Đầu trang'?(rot%180?w:h)-height-10:10
+   const crop=p.getCropBox(),{width:w,height:h}=crop
+   const W=rot%180?h:w,H=rot%180?w:h
+   const width=Math.min(W*.8,H*8),height=width/16,pad=Math.min(10,H*.1)
+   const x=(W-width)/2,y=place==='Đầu trang'?H-height-pad:pad
    const [a,b]=({0:[x,y],90:[w-y,x],180:[w-x,h-y],270:[y,h-x]})[rot]
-   p.drawImage(stamp,{x:a,y:b,width,height,rotate:degrees(rot)})
+   p.drawImage(stamp,{x:crop.x+a,y:crop.y+b,width,height,rotate:degrees(rot)})
   }
  })
  return file(await out.save(),'edited.pdf','application/pdf')
@@ -286,7 +291,7 @@ function csvSetup(form){
  const area=form.querySelector('textarea'),preview=form.querySelector('.sheet')
  const filter=form.elements.filterText
  function read(){
-  const result=Papa.parse(area.value,{skipEmptyLines:'greedy'})
+  const result=Papa.parse(area.value,{skipEmptyLines:true})
   const issue=result.errors.find(e=>e.type==='Quotes')
   if(issue)throw Error('Lỗi dấu ngoặc kép tại dòng '+(issue.row+1))
   const [headers,...rows]=result.data
