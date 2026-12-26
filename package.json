@@ -1,0 +1,38 @@
+{
+  "name": "toandn-kit",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "node test.cjs",
+    "build": "esbuild app.js --bundle --loader:.svg=dataurl --minify --loader:.woff2=dataurl --outfile=dist/app.js",
+    "dev": "esbuild app.js --bundle --loader:.svg=dataurl --loader:.woff2=dataurl --outfile=public/dist/app.js --servedir=public --serve=127.0.0.1:8080",
+    "postbuild": "node publish-dir.cjs",
+    "deploy": "npm run build && wrangler pages deploy public",
+    "deploy:pages": "npm run deploy",
+    "preview": "npm run build && wrangler pages dev public",
+    "pretest": "npm run build",
+    "predev": "npm run build",
+    "reader": "esbuild reader.js --bundle --minify --global-name=ToanPDF --define:import.meta.url=location.href --outfile=dist/reader.js",
+    "prebuild": "npm run reader",
+    "test:pages": "node pages-test.cjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource-variable/manrope": "^6.0.0",
+    "dompurify": "^3.5.2",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "lucide": "^1.96.0",
+    "marked": "^18.4.4",
+    "papaparse": "^5.7.2",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^5.4.624",
+    "playwright": "^1.66.1",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "wrangler": "^4.172.1"
+  }
+}

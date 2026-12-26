@@ -1,0 +1,69 @@
+﻿*{box-sizing:border-box}
+body{--bg:#fff;--ink:#21232c;--muted:#717582;--line:#e9e9ed;--soft:#fafafa;--accent:#ed5b20;--peach:#fff0e6;margin:0;background:var(--bg);color:var(--ink);font:14px "Manrope Variable",Arial,sans-serif}
+body.dark{--bg:#1a1b21;--ink:#f7f7fb;--muted:#b5b6c2;--line:#35363f;--soft:#202128;--accent:#ff915b;--peach:#402b23;color-scheme:dark}
+button,input,textarea,select{font:inherit;color:inherit;background:none;border:none}
+button{cursor:pointer;padding:0}svg{width:20px;height:20px;stroke-width:1.85;flex:none}
+button,i,b,header,footer,.logo,.search,h2,.row{display:flex;align-items:center;gap:12px}
+i,b{justify-content:center;font-style:normal}
+aside{position:fixed;inset:0 auto 0 0;width:242px;background:var(--soft);border-right:1px solid var(--line);padding:0 17px;display:flex;flex-direction:column;overflow:auto;z-index:3}
+.logo{font-size:25px;font-weight:850;letter-spacing:-1px;gap:0;padding:24px 10px 32px}
+.logo span,em{color:var(--accent);font-style:normal}
+.logo b,.primary{background:#f56728;color:white;border-radius:11px;padding:9px;margin-right:10px}
+.logo svg{width:23px;height:23px}
+nav button{width:100%;padding:12px 14px;margin-bottom:4px;font-weight:650;border-radius:10px;color:var(--muted)}
+nav button:hover,#theme:hover{background:var(--line)}
+nav button.active{color:var(--accent);background:var(--peach)}
+nav small{margin-left:auto;font-size:12px}
+h4{color:var(--muted);text-transform:uppercase;font-size:11px;letter-spacing:1.4px;margin:27px 14px 14px}
+footer{margin-top:auto;border-top:1px solid var(--line);padding:22px 6px;font-size:13px;font-weight:750}
+footer i{color:#14a775}footer small{display:block;font-weight:500;color:var(--muted);margin-top:4px}
+main{margin-left:242px}
+header{height:72px;border-bottom:1px solid var(--line);padding:0 4%;font-size:15px}
+header i,#theme,.search i{color:var(--muted)}
+.space{flex:1}
+.avatar,#theme{width:36px;height:36px;border-radius:50%;justify-content:center}
+.avatar{background:var(--peach);color:var(--accent);font-size:13px;font-weight:800}
+#menu{display:none}
+article{width:92%;max-width:1260px;margin:32px auto 64px}
+section{background:url(./art.svg) right 3% center / 34% 98% no-repeat,linear-gradient(108deg,#fff6ef,#ffe8d5);padding:38px 4%;border-radius:22px;color:#23232b}
+.dark section{background-color:#422f27;background-image:url(./art.svg);color:white}
+h1{margin:0;font-size:clamp(30px,3vw,46px);line-height:1.25;letter-spacing:-1.6px;font-weight:800}
+p{color:var(--muted);line-height:1.6;margin:9px 0 23px}
+section p{color:#70635e;font-size:15px}.dark section p{color:#eddbd3}
+.search{background:var(--bg);color:var(--ink);width:59%;padding:0 16px;height:54px;border-radius:13px;box-shadow:0 4px 14px #93451012;border:1px solid #a462281f}
+.search:focus-within{outline:2px solid var(--accent)}
+.search input{outline:none;flex:1;min-width:0}
+kbd{border:1px solid var(--line);background:var(--soft);color:var(--muted);padding:4px 8px;border-radius:6px;font:12px "Manrope Variable"}
+h2{margin:32px 0 17px;font-size:21px;letter-spacing:-.6px;gap:9px;font-weight:800}
+h2 svg{color:var(--accent);width:23px;height:23px}
+h2 small{font-size:13px;color:var(--muted);font-weight:600;background:var(--soft);padding:3px 8px;border-radius:7px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card{position:relative;min-width:0}
+.tool{display:block;width:100%;height:100%;text-align:left;padding:20px;border:1px solid var(--line);border-radius:16px;transition:.18s}
+.tool:hover{border-color:#ffb18e;box-shadow:0 5px 18px #9a542515;transform:translateY(-2px)}
+.icon{width:44px;height:44px;border-radius:13px;background:color-mix(in srgb,currentColor 12%,var(--bg))}
+.icon svg{width:24px;height:24px}
+.tool strong{display:block;font-size:16px;margin:15px 0 5px;font-weight:800}
+.tool small{display:block;font-size:13px;color:var(--muted);line-height:1.6}
+.star{position:absolute;right:12px;top:13px;padding:7px;color:#b9bcc6}
+.star svg{width:18px}.star:hover,.star.on{color:#ffa327}.on svg{fill:currentColor}
+dialog{width:min(550px,94%);border:none;border-radius:20px;padding:26px;background:var(--bg);color:var(--ink)}
+dialog::backdrop,#shade{background:#18152066;backdrop-filter:blur(3px)}
+#close{position:absolute;right:20px;top:22px}
+dialog h2{margin:0 26px 10px 0}
+textarea,dialog input,select,pre{display:block;width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);margin:8px 0 14px}
+textarea{min-height:130px;resize:vertical}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto}
+.primary{padding:11px 18px;font-weight:750}
+output{display:block;margin-top:16px;overflow-wrap:anywhere}
+output img{display:block;max-width:100%;max-height:240px;margin:10px auto}
+a{color:var(--accent);font-weight:750}
+@media(min-width:1550px){.grid{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:1110px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:940px){aside{display:none}.open aside,#menu,.open #shade{display:flex}#shade{position:fixed;inset:0;z-index:2}main{margin:0}header i{display:none}}
+@media(max-width:680px){section{background-size:110px auto,cover;background-position:right 3px top 0,center;padding:22px 16px}section p{font-size:13px;max-width:69%;margin-bottom:15px}h1{font-size:clamp(20px,5.5vw,30px);letter-spacing:-.6px}.search{width:100%;height:46px}kbd{display:none}article{margin-top:18px}.grid{gap:10px}.tool{padding:13px}.tool strong{font-size:14px}.tool small{font-size:12px}.star{top:6px;right:4px}h2{font-size:18px;margin-top:24px}.icon{width:36px;height:36px}.icon svg{width:21px}header{height:58px}}
+@media(max-width:390px){section{background-size:78px auto,cover}}
+
+
+
+#shade{display:none}

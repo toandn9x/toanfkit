@@ -1,0 +1,20 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240">
+<defs>
+<linearGradient id="a" x2=".3" y2="1"><stop stop-color="#ffac50"/><stop offset="1" stop-color="#fa571b"/></linearGradient>
+<linearGradient id="b" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#ffe4cd"/></linearGradient>
+<filter id="s" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="2" dy="7" stdDeviation="6" flood-color="#bb4f16" flood-opacity=".24"/></filter>
+<path id="star" d="M0 -13 Q2 -2 12 0 Q2 2 0 13 Q-2 2 -12 0 Q-2 -2 0 -13" fill="#ff862e"/>
+</defs>
+<ellipse cx="180" cy="204" rx="102" ry="12" fill="#ffceb1" opacity=".55"/>
+<g fill="none" stroke="#ffb788" stroke-dasharray="4 5"><ellipse cx="175" cy="123" rx="162" ry="50" transform="rotate(-16 175 123)"/></g>
+<use href="#star" x="45" y="83"/><use href="#star" x="282" y="44"/><use href="#star" x="311" y="167"/>
+<g filter="url(#s)">
+<path fill="#ff8732" d="M78 171 L70 78 Q69 65 82 64 L136 60 Q145 59 155 73 L251 69 Q265 69 266 84 L267 170Z"/>
+<g transform="translate(72 50) rotate(-16 37 37)">
+<rect width="74" height="85" rx="14" fill="url(#b)" stroke="white" stroke-width="3"/>
+<rect x="13" y="17" width="48" height="44" rx="8" fill="#ad97f7"/><circle cx="27" cy="30" r="5" fill="white"/><path d="M14 54L28 42L36 49L50 34L61 48V55Q61 61 54 61H20Q14 61 14 54" fill="#7555dd"/></g>
+<g transform="translate(144 26) rotate(6 40 40)"><rect width="82" height="94" rx="14" fill="#588af9" stroke="#99bcff" stroke-width="3"/><path d="M25 32L12 44L25 56 M56 32L69 44L56 56 M46 24L35 64" stroke="white" stroke-width="6" stroke-linecap="round" fill="none"/></g>
+<g transform="translate(211 59) rotate(19 35 35)"><rect width="72" height="80" rx="13" fill="url(#b)" stroke="white" stroke-width="3"/><text x="10" y="52" font-family="Georgia" font-size="43" font-weight="bold" fill="#fa6b32">Aa</text></g>
+<path d="M78 191L89 119Q91 106 106 106L275 100Q290 100 287 115L270 190Q267 202 253 202L95 206Q80 206 78 191" fill="url(#a)" stroke="#ffb675" stroke-width="3"/>
+<path d="M160 145l21 -10 20 10 -21 10Z M159 155l20 10 20 -10 M157 165l20 10 20 -10" stroke="white" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+</g></svg>
