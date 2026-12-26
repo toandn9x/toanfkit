@@ -6,6 +6,7 @@ import DOMPurify from 'dompurify'
 import {PDFDocument,degrees} from 'pdf-lib'
 import './popular.css'
 import {extra} from './extra'
+import {registerLibrary,bindTextFile} from './library'
 
 const image='<label>Ảnh nguồn<input type=file accept="image/jpeg,image/png,image/webp,image/avif" required></label>'
 const pdf='<label>Tệp PDF<input type=file accept=".pdf" required></label>'
@@ -157,11 +158,18 @@ function markdown(form){
  area.oninput=render;render()
 }
 function gradient(form){
- const {a,b,angle}=vals(form)
+ const {a,b,angle,gradientType}=vals(form)
+ if(gradientType==='Tỏa tròn')return 'radial-gradient(circle, '+a+', '+b+')'
+ if(gradientType==='Hình nón')return 'conic-gradient(from '+angle+'deg, '+a+', '+b+', '+a+')'
  return 'linear-gradient('+angle+'deg, '+a+', '+b+')'
 }
 function gradientSetup(form){
- form.oninput=()=>form.querySelector('.swatch').style.background=gradient(form)
+ form.oninput=()=>{
+  const radial=form.elements.gradientType.selectedIndex===1
+  form.elements.angle.disabled=radial
+  form.elements.angle.parentElement.hidden=radial
+  form.querySelector('.swatch').style.background=gradient(form)
+ }
  form.oninput()
 }
 async function inspect(f){
@@ -310,7 +318,7 @@ function csvSetup(form){
    })
   }catch(e){preview.textContent=e.message}
  }
- form.elements.upload.onchange=async e=>{if(e.target.files[0]){area.value=await e.target.files[0].text();update()}}
+ bindTextFile(form)
  area.oninput=filter.oninput=update
 }
 function csv(f,form){
@@ -429,7 +437,7 @@ export function install(add,tools){
  popular.push(tools[5],tools[3])
  tool('File Inspector SHA-256',10,FileSearch,'Kiểm tra tệp','Xem kích thước, loại tệp, byte đầu và SHA-256',inspect,'<input type=file required>','Phân tích')
  tool('Markdown Editor',7,BookOpen,'Soạn Markdown','Xem trước khi gõ và tải tệp .md',f=>file(f.value,'document.md','text/markdown'),'<div class="md-layout"><textarea placeholder="# Tiêu đề" required></textarea><div class="md"></div></div>','Lưu Markdown',markdown,true)
- tool('Gradient Generator CSS',8,Blend,'Tạo gradient','Xem trước và sao chép mã màu chuyển sắc CSS',(f,form)=>gradient(form),'<div class="swatch"></div>'+input('a','Màu đầu','#ed5934','color')+input('b','Màu cuối','#ffcb70','color')+range('angle','Góc (độ)',135,360),'Lấy mã CSS',gradientSetup)
+ tool('Gradient Generator CSS',8,Blend,'Tạo gradient','Xem trước và sao chép mã màu chuyển sắc CSS',(f,form)=>gradient(form),'<div class="swatch"></div>'+select('gradientType','Kiểu chuyển màu',['Tuyến tính','Tỏa tròn','Hình nón'])+input('a','Màu đầu','#ed5934','color')+input('b','Màu cuối','#ffcb70','color')+range('angle','Góc (độ)',135,360),'Lấy mã CSS',gradientSetup)
  tool('Regex Tester',6,Regex,'Thử Regex','Tìm vị trí và nhóm khớp trong văn bản',regex,input('pattern','Biểu thức JavaScript','[0-9]+','text','required')+input('flags','Cờ','gu')+'<textarea name="subject" placeholder="Văn bản kiểm tra" maxlength="100000" required></textarea>','Kiểm tra')
  tool('Split PDF',5,Split,'Tách PDF thành ZIP','Chia tài liệu theo số trang mỗi tệp',split,pdf+range('stepSize','Số trang mỗi phần',1,99999,1),'Tách PDF')
  tool('Unit Converter',9,Ruler,'Đổi đơn vị','Độ dài, nhiệt độ, khối lượng và 5 nhóm khác',convert,input('amount','Giá trị','1','number','step=any required')+select('unit','Nhóm',Object.keys(units))+select('from','Từ',[])+select('to','Sang',[]),'Chuyển đổi',unitSetup)
@@ -453,6 +461,7 @@ export function install(add,tools){
   })
  popular.splice(4,0,popular.pop())
  extra(tool,{pdf,image,input,select,range,canvas,encode,node,file,archive,vals,loadReader,renderPage})
+ registerLibrary(tool,{pdf,input,select,range,loadReader,renderPage,node,vals,archive})
  return popular.slice(0,12)
 }
 

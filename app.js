@@ -7,6 +7,7 @@ const $=s=>document.querySelector(s), icon=x=>createElement(x)
 const icons={Layers,ShieldCheck,Menu,PanelsTopLeft,Search,X}
 document.querySelectorAll('[data-icon]').forEach(e=>e.append(icon(icons[e.dataset.icon])))
 import {install} from './popular'
+import {countCharacters} from './library'
 import {FolderOpen,BriefcaseBusiness,Table2,Shield} from 'lucide'
 const groups=['Trang chủ','Tất cả công cụ','Yêu thích','Gần đây','Hình ảnh','PDF','Lập trình','Văn bản','Thiết kế','Tiện ích','Tệp','Công việc','Dữ liệu','Bảo mật']
 const symbols=[House,LayoutGrid,Star,History,Image,FileText,CodeXml,Type,Palette,Wrench]
@@ -82,8 +83,17 @@ function layoutJSON(source,pretty){
  return output
 }
 add(6,Braces,'Định dạng JSON','Kiểm tra và làm đẹp mã JSON',f=>layoutJSON(f.value,true),'','Định dạng')
-add(9,QrCode,'Tạo mã QR','Tạo mã QR từ liên kết hoặc văn bản',async f=>(await fetch(await QR.toDataURL(f.value,{width:640}))).blob(),'','Tạo mã QR')
-add(7,Type,'Đếm từ','Đếm từ, ký tự và dòng văn bản',f=>[(f.value.match(/\S+/gu)||[]).length+' từ',[...f.value].length+' ký tự',f.value.split('\n').length+' dòng'].join(' · '),'','Đếm từ')
+add(9,QrCode,'Tạo mã QR','Tạo QR từ văn bản hoặc liên kết, tải PNG hoặc SVG',async(f,form)=>{
+ const format=form.elements.format.value
+ const options={width:+form.elements.sizePx.value,errorCorrectionLevel:form.elements.ecc.value}
+ if(format==='SVG')return new File([await QR.toString(f.value,{...options,type:'svg'})],'ToanfKit-QR.svg',{type:'image/svg+xml'})
+ return (await fetch(await QR.toDataURL(f.value,options))).blob()
+},'<textarea required placeholder="Liên kết hoặc văn bản"></textarea><label>Định dạng<select name="format"><option>PNG</option><option>SVG</option></select></label><label>Cạnh (px)<input name="sizePx" type="number" min="256" max="4096" value="640" required></label><label>Mức sửa lỗi<select name="ecc"><option>M</option><option>L</option><option>Q</option><option>H</option></select></label>','Tạo mã QR')
+function countText(value){
+ const count=countCharacters(value)
+ return [(value.match(/\S+/gu)||[]).length+' từ',count+' ký tự',value.split('\n').length+' dòng'].join(' · ')
+}
+add(7,Type,'Đếm từ','Đếm từ, ký tự và dòng văn bản',f=>countText(f.value),'','Đếm từ')
 add(8,Palette,'Chọn màu','Lấy mã màu HEX, RGB và HSL',f=>{
  const [r,g,b]=f.value.slice(1).match(/../g).map(x=>parseInt(x,16))
  const [a,c,d]=[r,g,b].map(x=>x/255),max=Math.max(a,c,d),min=Math.min(a,c,d),delta=max-min,l=(max+min)/2

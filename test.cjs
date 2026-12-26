@@ -9,7 +9,7 @@ const assert=require('node:assert/strict')
  const errors=[]
  p.on('pageerror',e=>{errors.push(e.message);console.error(e)})
  await p.goto(require('node:url').pathToFileURL(__dirname+'/public/index.html').href)
- assert.equal(await p.locator('.tool').count(),49)
+ assert.equal(await p.locator('.tool').count(),64)
  await p.locator('.star').first().click()
  await p.reload()
  assert.equal(await p.locator('.on').count(),1)
@@ -34,6 +34,7 @@ const assert=require('node:assert/strict')
  }
  await require('./popular-test.cjs')(p,file,png)
  await require('./verify.cjs').extra(p,file)
+ await require('./library-test.cjs')(p)
  const reviews=await Promise.allSettled(['tools','editor'].map(async name=>{
   const tab=await browser.newPage()
   try{
@@ -171,11 +172,6 @@ const assert=require('node:assert/strict')
  await p.goto(require('node:url').pathToFileURL(__dirname+'/public/tools/photo-editor/index.html').href)
  await p.waitForSelector('#choose')
  assert.deepEqual(errors,[])
- console.log('49 tools, search, favorites and mobile navigation passed')
+ console.log('64 tools, search, favorites and mobile navigation passed')
  }finally{await browser.close()}
 })()
-
-
-
-
-

@@ -1,0 +1,9 @@
+﻿.visual-preview{background:var(--soft);border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;height:160px;border-radius:14px;margin-bottom:16px}
+.visual-preview div{display:grid;place-items:center;background:#435fbe;color:white;font-size:21px;font-weight:800;width:160px;height:84px;border-radius:10px}
+.pdf-nav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;margin-bottom:12px}
+.pdf-nav input{width:68px;margin:0;padding:6px}
+.pdf-nav button{justify-content:center;min-width:34px;padding:7px;border-radius:7px;font-weight:800;background:var(--soft);border:1px solid var(--line)}
+.pdf-nav button:disabled{opacity:.4}
+.pdf-view{max-height:56vh;overflow:auto;background:#dcdde3;padding:10px}
+.pdf-view canvas{display:block;margin:auto;box-shadow:0 2px 8px #0002}
+dialog .photo-list span{overflow-wrap:anywhere;white-space:normal}
