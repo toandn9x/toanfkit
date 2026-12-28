@@ -34,6 +34,13 @@ module.exports=async p=>{
   return bytes.getUint32(40,true)/bytes.getUint32(28,true)
  })
  assert(Math.abs(duration-.25)<.001)
+ await p.fill('[name=end]','0.999625')
+ await submit()
+ const preciseFrames=await p.locator('output a').evaluate(async a=>{
+  const bytes=new DataView(await (await fetch(a.href)).arrayBuffer())
+  return bytes.getUint32(40,true)/bytes.getUint16(32,true)
+ })
+ assert.equal(preciseFrames,7997,'An explicit cut before EOF must not be extended')
  await upload({...sound,name:'another.wav'})
  assert.equal(await p.inputValue('[name=end]'),'','Previous trim range leaked into the next file')
  assert.equal(await p.locator('output audio').count(),0)

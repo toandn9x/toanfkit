@@ -25,7 +25,7 @@ export async function read(file,signal,clip){
   const duration=endTime-origin
   const first=clip?Math.round(Number(clip.start)*rate):0
   const end=clip?.end?Number(clip.end):duration
-  const last=Math.round((Math.abs(end-duration)<=.0005?duration:end)*rate)
+  const last=Math.round(Math.min(end,duration)*rate)
   if(!(duration>0&&Number.isFinite(duration)))throw Error('Không đọc được thời lượng âm thanh.')
   if(first<0||first>=last||end>duration+.0005)throw Error('Kiểm tra điểm đầu và cuối. Thời lượng là '+duration.toFixed(3)+' giây.')
   const frames=last-first,bytes=frames*channels*2

@@ -4,6 +4,7 @@
   "description": "",
   "scripts": {
     "test": "node test.cjs",
+    "test:release": "node release-test.cjs",
     "build": "esbuild app.js --bundle --loader:.svg=dataurl --minify --loader:.woff2=dataurl --outfile=dist/app.js",
     "dev": "esbuild app.js --bundle --loader:.svg=dataurl --loader:.woff2=dataurl --outfile=public/dist/app.js --servedir=public --serve=127.0.0.1:8080",
     "postbuild": "node publish-dir.cjs",
