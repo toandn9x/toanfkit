@@ -13,7 +13,8 @@
     "pretest": "npm run build",
     "predev": "npm run build",
     "reader": "esbuild reader.js --bundle --minify --global-name=ToanPDF --define:import.meta.url=location.href --outfile=dist/reader.js",
-    "prebuild": "npm run reader",
+    "audio-reader": "esbuild audio-reader.js --bundle --minify --global-name=ToanfAudio --outfile=dist/audio-reader.js",
+    "prebuild": "npm run reader && npm run audio-reader",
     "test:pages": "node pages-test.cjs"
   },
   "keywords": [],
@@ -26,6 +27,7 @@
     "fflate": "^0.8.4",
     "lucide": "^1.96.0",
     "marked": "^18.4.4",
+    "mediabunny": "^1.66.8",
     "papaparse": "^5.7.2",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^5.4.624",
@@ -33,6 +35,7 @@
     "qrcode": "^1.5.4"
   },
   "devDependencies": {
+    "jsqr": "^1.4.0",
     "wrangler": "^4.172.1"
   }
 }

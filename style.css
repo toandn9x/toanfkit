@@ -67,3 +67,24 @@ a{color:var(--accent);font-weight:750}
 
 
 #shade{display:none}
+aside{overflow:hidden}
+aside nav{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+aside footer{flex:none;margin-top:8px;padding:15px 6px}
+#coffee{flex:none;justify-content:center;background:var(--bg);border:1px solid var(--line);color:var(--muted);font-size:13px;font-weight:650;min-height:38px;border-radius:9px;margin-bottom:calc(16px + env(safe-area-inset-bottom));gap:8px;transition:background .15s,color .15s}
+#coffee:hover,#coffee:focus-visible{background:var(--peach);color:var(--ink)}
+#coffee svg{width:16px;height:16px;color:color-mix(in srgb,var(--accent) 60%,var(--muted));stroke-width:1.8}
+@media(pointer:coarse){#coffee{min-height:44px}}
+dialog.support{width:min(390px,94vw);text-align:center;max-height:94dvh}
+.support h2{justify-content:center;margin:0 18px 8px;font-size:17px;font-weight:700;letter-spacing:-.2px}
+.support p{margin:0 0 10px;font-size:13px}
+#coffeeQR{width:min(280px,100%,max(192px,38dvh));max-width:100%;height:auto;object-fit:contain;border-radius:12px;margin:auto}
+#coffeeQR:not([hidden]){display:block}
+#qrState button{display:inline-flex;color:var(--accent);font-weight:750}
+@media(max-height:650px){dialog.support{padding:16px}.support p{margin-bottom:5px}.support strong{margin-top:5px}}
+.support strong{display:block;margin:12px 0 4px;font-size:15px}
+#copyAccount{margin:8px auto 4px;color:var(--ink);font-size:17px;font-weight:700;letter-spacing:.5px;gap:7px}
+#copyAccount svg{width:16px;height:16px;color:var(--muted)}
+#saveQR{font-size:13px;color:var(--ink);text-underline-offset:3px}
+#copyAccount span{user-select:text}
+#copyStatus{font-size:12px;color:var(--muted);margin-bottom:16px}
+@media(max-height:520px){aside footer{display:none}aside .logo{padding:6px 10px}#coffee{margin-top:6px}}

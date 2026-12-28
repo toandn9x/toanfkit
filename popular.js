@@ -7,6 +7,7 @@ import {PDFDocument,degrees} from 'pdf-lib'
 import './popular.css'
 import {extra} from './extra'
 import {registerLibrary,bindTextFile} from './library'
+import {registerMedia} from './media'
 
 const image='<label>Ảnh nguồn<input type=file accept="image/jpeg,image/png,image/webp,image/avif" required></label>'
 const pdf='<label>Tệp PDF<input type=file accept=".pdf" required></label>'
@@ -462,6 +463,7 @@ export function install(add,tools){
  popular.splice(4,0,popular.pop())
  extra(tool,{pdf,image,input,select,range,canvas,encode,node,file,archive,vals,loadReader,renderPage})
  registerLibrary(tool,{pdf,input,select,range,loadReader,renderPage,node,vals,archive})
+ registerMedia(tool,{input,select,range,vals,node,canvas,encode,image})
  return popular.slice(0,12)
 }
 

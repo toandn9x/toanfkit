@@ -4,6 +4,7 @@ import Papa from 'papaparse'
 import './library.css'
 
 const maxBytes=64*1024*1024
+export const hashtag=/#[\p{L}\p{M}\p{N}_]+(?:\+{1,2}|#(?![\p{L}\p{M}\p{N}_]))?/gu
 const segmenter=Intl.Segmenter?new Intl.Segmenter('vi',{granularity:'grapheme'}):null
 export function countCharacters(value,skipSpaces=false){
  if(!segmenter)return [...(skipSpaces?value.replace(/\s/gu,''):value).normalize('NFC')].length
@@ -268,7 +269,7 @@ export function registerLibrary(tool,{pdf,input,range,select,loadReader,renderPa
  },text+check('trim','Thu gọn khoảng trắng')+check('empty','Bỏ dòng trống')+check('unique','Lọc dòng trùng',false)+check('reverse','Đảo thứ tự dòng',false),'Dọn văn bản')
  tool('Extract URLs Emails Hashtags',7,ListFilter,'Trích liên kết, email, hashtag','Lọc danh sách duy nhất từ văn bản',(f,form)=>{
   const mode=form.elements.kind.selectedIndex
-  const regex=[/https?:\/\/[^\s<>"']+/giu,/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g,/#(?:[\p{L}\p{M}\p{N}_])+/gu][mode]
+  const regex=[/https?:\/\/[^\s<>"']+/giu,/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g,hashtag][mode]
   const hits=f.value.match(regex)||[]
   return [...new Set(hits.map(x=>mode?x:x.replace(/[.,;:!?]+$/,'')))].join('\n')||'Không tìm thấy kết quả.'
  },text+select('kind','Loại dữ liệu',['URL','Email','Hashtag']),'Trích xuất')

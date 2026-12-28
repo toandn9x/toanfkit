@@ -4,7 +4,8 @@ import {createElement,Layers,ShieldCheck,Menu,PanelsTopLeft,Search,X,Sun,Moon,Ho
 import {PDFDocument} from 'pdf-lib'
 import QR from 'qrcode'
 const $=s=>document.querySelector(s), icon=x=>createElement(x)
-const icons={Layers,ShieldCheck,Menu,PanelsTopLeft,Search,X}
+import {Coffee} from 'lucide'
+const icons={Layers,ShieldCheck,Menu,PanelsTopLeft,Search,X,Coffee}
 document.querySelectorAll('[data-icon]').forEach(e=>e.append(icon(icons[e.dataset.icon])))
 import {install} from './popular'
 import {countCharacters} from './library'
@@ -13,8 +14,12 @@ const groups=['Trang chủ','Tất cả công cụ','Yêu thích','Gần đây',
 const symbols=[House,LayoutGrid,Star,History,Image,FileText,CodeXml,Type,Palette,Wrench]
 const colors=['#8656e9','#ed5151','#3382ed','#0ba67d','#eb579e','#ee801f']
 import {photoEditor} from './editor.js'
+import {Clapperboard,Share2} from 'lucide'
 symbols.push(FolderOpen,BriefcaseBusiness,Table2,Shield)
 colors.push('#d89016','#5982de','#009f91','#9065da')
+groups.push('Âm thanh & video','Mạng xã hội')
+symbols.push(Clapperboard,Share2)
+colors.push('#cb4678','#087995')
 const tools=[]
 function add(group,symbol,name,desc,run,fields='',action='Thực hiện'){
  tools.push({group,symbol,name,desc,run,fields,action,id:tools.length})
@@ -196,10 +201,52 @@ let disposeEditor,disposeTool
 let url
 function cleanup(){if(url)URL.revokeObjectURL(url);url=null}
 $('#close').onclick=closeTool
+const account='94183868386'
+const coffeeURL='https://img.vietqr.io/image/970407-'+account+'-compact.png?accountName=DINH%20NGOC%20TOAN'
+$('#coffee').onclick=()=>{
+ const work=$('#work')
+ work.innerHTML=`<h2 id="coffeeTitle">Buy me a coffee</h2>
+ <p>Quét VietQR bằng ứng dụng ngân hàng và nhập số tiền bạn muốn ủng hộ.</p>
+ <div id="qrState" role="status">Đang tải VietQR…</div>
+ <img id="coffeeQR" hidden referrerpolicy="no-referrer" alt="VietQR chuyển khoản Techcombank">
+ <strong>DINH NGOC TOAN</strong>
+ <div>Techcombank (TCB)</div>
+ <button id="copyAccount" title="Sao chép số tài khoản"><span>${account}</span></button>
+ <div id="copyStatus" role="status">Bấm vào số tài khoản để sao chép</div>
+ <a id="saveQR" target="_blank" rel="noopener noreferrer" hidden>Mở ảnh QR để lưu</a>`
+ modal.classList.add('support')
+ modal.setAttribute('aria-labelledby','coffeeTitle')
+ const code=$('#coffeeQR'),status=$('#copyStatus'),save=$('#saveQR')
+ const state=$('#qrState')
+ const loadQR=()=>{
+  state.textContent='Đang tải VietQR…'
+  code.src=coffeeURL
+ }
+ code.onload=()=>{state.hidden=true;code.hidden=save.hidden=false;save.href=coffeeURL}
+ code.onerror=()=>{
+  state.textContent='Không tải được VietQR. '
+  const retry=document.createElement('button')
+  retry.textContent='Thử lại';retry.onclick=loadQR;state.append(retry)
+ }
+ loadQR()
+ $('#copyAccount').append(icon(Copy))
+ $('#copyAccount').onclick=async()=>{
+  try{await navigator.clipboard.writeText(account);status.textContent='Đã sao chép số tài khoản'}
+  catch{status.textContent='Hãy chọn và sao chép số tài khoản thủ công.'}
+ }
+ modal.showModal()
+}
+modal.addEventListener('click',e=>{
+ if(e.target!==modal||!modal.classList.contains('support'))return
+ const r=modal.getBoundingClientRect()
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeTool()
+})
 modal.oncancel=e=>{e.preventDefault();closeTool()}
 function closeTool(){
  if(!modal.open)return
  modal.close()
+ modal.classList.remove('support')
+ modal.removeAttribute('aria-labelledby')
  if(disposeEditor){
   document.title=homeTitle
   if(location.protocol!=='file:'&&location.pathname.endsWith('/tools/photo-editor/')){
@@ -256,6 +303,9 @@ function openTool(t){
  if(result instanceof Blob){
  url=URL.createObjectURL(result)
  if(result.type.startsWith('image/')){const img=new window.Image();img.src=url;out.append(img)}
+ if(result.type.startsWith('audio/')){
+  const audio=document.createElement('audio');audio.controls=true;audio.className='player';audio.src=url;out.append(audio)
+ }
  const a=document.createElement('a')
  a.href=url;a.download=result.name||'ToanKit.'+result.type.split('/')[1];a.textContent='Tải xuống · '+(result.size/1024).toFixed(1)+' KB'
  out.append(a)

@@ -7,3 +7,7 @@
 .pdf-view{max-height:56vh;overflow:auto;background:#dcdde3;padding:10px}
 .pdf-view canvas{display:block;margin:auto;box-shadow:0 2px 8px #0002}
 dialog .photo-list span{overflow-wrap:anywhere;white-space:normal}
+.player{width:100%;max-height:42vh;border-radius:12px;margin-bottom:12px}
+.player[hidden]{display:none}
+.mark-time{font-size:12px;color:var(--accent);margin:-4px 0 16px auto}
+.mark-time:disabled{color:var(--muted);opacity:.7;cursor:default}

@@ -135,6 +135,8 @@ module.exports=async p=>{
  await open(58);await text('Bài #Việt_Nam #Việt_Nam #abc')
  await select('kind','Hashtag')
  assert.equal(await result(),'#Việt_Nam\n#abc')
+ await text('#C++ #C# (#abc)')
+ assert.equal(await result(),'#C++\n#C#\n#abc')
  await close()
  await open(59);await text('a\n\nb')
  assert.match(await result(),/2 từ\n2 đoạn\n2 ký tự/)

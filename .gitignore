@@ -4,3 +4,6 @@ dist/
 public/
 .wrangler/
 *.zip
+coffee-check.png
+coffee-mobile.png
+coffee-desktop.png
