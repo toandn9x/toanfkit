@@ -331,23 +331,38 @@ function csv(f,form){
  }
  return file('\ufeff'+Papa.unparse([headers,...rows],{escapeFormulae:true}),'data.csv','text/csv')
 }
+// Print in normal document flow so Chromium can paginate table rows.
+window.addEventListener('beforeprint',()=>{
+ const paper=document.querySelector('dialog[open] .paper')
+ if(!paper || document.getElementById('invoice-print'))return
+ const copy=paper.cloneNode(true)
+ copy.id='invoice-print'
+ copy.classList.add('wide')
+ document.body.append(copy)
+})
+window.addEventListener('afterprint',()=>document.getElementById('invoice-print')?.remove())
+
 function invoice(f,form){
  const {seller,client,ref,date,tax,paid}=vals(form)
  const paper=node('section');paper.className='paper'
  const money=n=>n.toLocaleString('vi-VN',{style:'currency',currency:'VND'})
- paper.append(node('h2','BẢNG KÊ THANH TOÁN'),node('p',seller+' · '+date+' · '+ref),node('p','Khách hàng: '+client))
+ paper.append(node('h2','BẢNG KÊ THANH TOÁN'),node('p',[seller,date,ref].filter(Boolean).join(' · ')),node('p','Khách hàng: '+client))
  const table=node('table'),head=node('tr')
  for(const x of ['Nội dung','SL','Đơn giá','Thành tiền'])head.append(node('th',x))
- table.append(head)
+ table.createTHead().append(head)
+ const tbody=table.createTBody()
  let total=0
  for(const line of form.elements.lines.value.trim().split('\n')){
   const parts=line.split('|').map(x=>x.trim()),[desc,count,unit]=parts
   if(parts.length!==3||!desc||!(+count>0)||!unit||!(+unit>=0)||!Number.isFinite(count*unit))throw Error('Mỗi dòng cần Tên | Số lượng | Đơn giá.')
   const tr=node('tr')
   for(const x of [desc,count,money(+unit),money(count*unit)])tr.append(node('td',x))
-  table.append(tr);total+=count*unit
+  tbody.append(tr);total+=count*unit
  }
- paper.append(table,node('p','Thuế ('+tax+'%): '+money(total*tax/100)),node('h3','Tổng cộng: '+money(total*(1+tax/100))),node('p',paid),node('small','Bản kê nội bộ · Không thay thế hóa đơn điện tử.'))
+ const summary=node('div')
+ summary.className='invoice-summary'
+ summary.append(node('p','Thuế ('+tax+'%): '+money(total*tax/100)),node('h3','Tổng cộng: '+money(total*(1+tax/100))),node('p',paid),node('small','Bản kê nội bộ · Không thay thế hóa đơn điện tử.'))
+ paper.append(table,summary)
  const button=node('button','In / Lưu PDF');button.className='primary';button.onclick=()=>window.print();paper.append(button)
  return paper
 }

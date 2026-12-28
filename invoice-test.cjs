@@ -1,0 +1,23 @@
+﻿const assert=require('node:assert/strict')
+const {chromium}=require('playwright')
+const {pathToFileURL}=require('node:url')
+;(async()=>{
+ const browser=await chromium.launch({channel:'msedge'})
+ try{
+  const p=await browser.newPage()
+  await p.goto(pathToFileURL(__dirname+'/public/index.html').href)
+  await p.click('#theme')
+  await p.click('[data-id="22"] .tool')
+  await p.fill('[name=seller]','Công ty Dịch vụ Thiết kế')
+  await p.fill('[name=client]','Nguyễn Văn An')
+  await p.fill('[name=ref]','BK-012')
+  await p.fill('[name=tax]','10')
+  await p.fill('[name=lines]',Array.from({length:60},(_,i)=>'Dịch vụ số '+(i+1)+' | 2 | 1250000').join('\n'))
+  await p.click('form .primary')
+  await p.waitForSelector('.paper')
+  assert.equal(await p.locator('.paper').evaluate(el=>getComputedStyle(el).backgroundImage),'none')
+  await p.emulateMedia({media:'print'})
+  assert.equal(await p.locator('dialog').evaluate(el=>getComputedStyle(el,'::backdrop').backdropFilter),'none')
+  await p.pdf({path:process.env.TEMP+'/toanfkit-invoice-check.pdf',format:'A4',printBackground:true,margin:{top:'15mm',left:'15mm',bottom:'15mm',right:'15mm'}})
+ }finally{await browser.close()}
+})()

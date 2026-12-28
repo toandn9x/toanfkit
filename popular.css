@@ -15,15 +15,32 @@ dialog:not(.editor) input[type=checkbox]{width:auto;display:inline;margin:8px 10
 .pages canvas{display:block;margin:auto;width:138px;height:138px;object-fit:contain}
 .pages>div>div{display:flex;justify-content:center}
 .pages button{padding:5px 9px;font-size:18px;color:var(--accent)}
-.paper{background:var(--soft);color:var(--ink);padding:18px}
-.paper p{color:inherit}
+.paper{background:none;color:var(--ink);padding:18px;line-height:1.5;overflow-wrap:anywhere}
+.paper h2{display:block;text-align:center;margin:0 0 16px;letter-spacing:0}
+.paper p{color:inherit;margin:6px 0}
+.paper h3{margin:8px 0}
+.paper table{table-layout:fixed}
+.paper th:first-child{width:38%}
+.paper th:nth-child(2){width:12%}
+.paper :is(td,th):not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.invoice-summary{text-align:right;break-inside:avoid}
 .paper button{margin-top:14px}
 @media(max-width:650px){.md-layout{grid-template-columns:1fr}.md-layout textarea{min-height:150px}}
+@media screen{#invoice-print{display:none}}
 @media print{
- body:has(.paper)>:not(dialog),dialog:has(.paper) #close,dialog:has(.paper) #work>:not(output),.paper button{display:none}
- dialog.wide:has(.paper){position:static;width:100%;height:auto;max-height:none;overflow:visible;margin:0;padding:0;background:white}
- dialog::backdrop{background:transparent}
- .paper{background:white;color:black;--line:#aaa}
+ body:has(#invoice-print)>dialog{display:none!important}
+ body:has(#invoice-print)>#invoice-print{display:block}
+ body:has(#invoice-print){display:block;height:auto;overflow:visible;margin:0;padding:0}
+ body:has(.paper)>:not(dialog,#invoice-print),dialog:has(.paper) #close,dialog:has(.paper) #work>:not(output),.paper button{display:none}
+ body:has(.paper),dialog.wide:has(.paper){color-scheme:light;background:white;color:black}
+ dialog.wide:has(.paper){position:static;inset:auto;width:100%;max-width:none;height:auto;max-height:none;overflow:visible;margin:0;padding:0;border-radius:0}
+ dialog:has(.paper)::backdrop{background:none;backdrop-filter:none}
+ dialog:has(.paper) output{margin:0}
+ .paper{padding:0;color:black;--line:#444;font:11pt/1.5 Arial,sans-serif}
+ .paper h2{font-size:16pt;break-after:avoid}
+ .paper small{font-size:10pt}
+ .paper tr{break-inside:avoid}
+ .paper thead{display:table-header-group;break-inside:avoid}
 }
 .photo-pages{border:0;padding:0;margin:0;min-width:0}
 .photo-list{max-height:30vh;overflow:auto;margin:8px 0 16px}
@@ -37,5 +54,5 @@ dialog:not(.editor) input[type=checkbox]{width:auto;display:inline;margin:8px 10
 .diff{white-space:pre-wrap;font:14px/1.6 monospace;max-height:45vh;overflow:auto}
 .diff .added{background:#e1f8eb;color:#085932}
 .diff .removed{background:#ffe3e0;color:#8c241b}
-@media(max-width:600px){.paper{padding:8px}.paper table{font-size:11px;table-layout:fixed}.paper td,.paper th{padding:3px}.md-layout textarea{min-width:0}}
+@media screen and (max-width:600px){.paper{padding:0}.paper table{font-size:12px}.paper td,.paper th{padding:4px}.paper th:first-child{width:32%}.md-layout textarea{min-width:0}}
 
