@@ -39,7 +39,7 @@ export function photoEditor(modal){
  <button id="undo"></button><button id="redo"></button><button id="draft">Lưu</button>
  <button id="export">Xuất ảnh</button><small>● Cục bộ</small></div>
  <input hidden type="file" id="photo" accept="${accept}">
- <input hidden type="file" id="overlay" accept="${accept}">
+ <input hidden type="file" id="overlay" multiple accept="${accept}">
  <div id="drop"><button id="choose">Chọn ảnh</button><strong>Kéo thả ảnh vào đây để chỉnh sửa</strong>
  <span>JPEG, PNG, WebP, AVIF, GIF hoặc dán ảnh bằng Ctrl V</span><button id="recover" hidden>Mở bản đã lưu trên thiết bị</button></div>
  <div id="studio" hidden><div id="rail"></div>
@@ -75,7 +75,7 @@ export function photoEditor(modal){
  }
  for(const [id,sym,title] of [['undo',Undo2,'Hoàn tác'],['redo',Redo2,'Làm lại'],['draft',Save,'Lưu bản chỉnh sửa trên máy'],['export',Download,'Xuất ảnh'],['choose',ImagePlus,'Chọn ảnh'],['in',Plus,'Phóng to'],['out',Minus,'Thu nhỏ'],['fit',Maximize,'Vừa màn hình'],['left',RotateCcw,'Xoay trái'],['right',RotateCw,'Xoay phải'],['mirror',FlipHorizontal,'Lật ngang'],['flip',FlipVertical,'Lật dọc']])icon('#'+id,sym,title)
  $('.edtop strong').prepend(createElement(Paintbrush))
- let s,source,original,history=[],pos=-1,mode='adjust',index=-1,zoom=0,drag,crop,closed=false,job=0
+ let s,source,original,history=[],pos=-1,mode='adjust',index=-1,zoom=0,drag,crop,closed=false
  let color='#ff542b',stroke=6,fill=false
  const selected=()=>s?.layers[index]
  const bitmaps=new Set()
@@ -103,7 +103,7 @@ export function photoEditor(modal){
  }
  function resize(){
   if(!s)return
-  const z=zoom||Math.min((view.clientWidth-48)/s.w,(view.clientHeight-48)/s.h)
+  const z=zoom||Math.min(8,(view.clientWidth-48)/s.w,(view.clientHeight-48)/s.h)
   $('.frame').style.width=Math.max(1,s.w*z)+'px'
   $('.frame').style.height=Math.max(1,s.h*z)+'px'
   $('#percent').textContent=Math.round(z*100)+'%'
@@ -158,6 +158,17 @@ export function photoEditor(modal){
  }
  const observer=new ResizeObserver(resize);observer.observe(view)
  function setZoom(z){zoom=z?Math.max(.01,Math.min(8,z)):0;resize()}
+ view.addEventListener('wheel',e=>{
+  if(!s||!(e.ctrlKey||e.metaKey))return
+  e.preventDefault()
+  if(drag||!e.deltaY)return
+  const r=canvas.getBoundingClientRect()
+  const x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height
+  const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?view.clientHeight:1)
+  setZoom(r.width/s.w*Math.exp(-Math.max(-120,Math.min(120,delta))*.002))
+  const next=canvas.getBoundingClientRect()
+  view.scrollBy(next.left+x*next.width-e.clientX,next.top+y*next.height-e.clientY)
+ },{passive:false})
  root.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>setZoom(+b.dataset.z/100))
  $('#fit').onclick=()=>setZoom(0)
  $('#in').onclick=()=>setZoom(canvas.getBoundingClientRect().width/s.w*1.25)
@@ -328,7 +339,7 @@ export function photoEditor(modal){
   const host=$('#stack');host.innerHTML='<h3>Các lớp ('+s.layers.length+')</h3>'
   for(let i=s.layers.length-1;i>=0;i--){
    const l=s.layers[i],r=document.createElement('div');r.className='edrow';host.append(r)
-   action(r,l.text||modes[l.kind][0],()=>{index=i;mode='move';clear();draw();inspect()}).classList.toggle('active',index===i)
+   action(r,l.text||l.name||modes[l.kind][0],()=>{index=i;mode='move';clear();draw();inspect()}).classList.toggle('active',index===i)
    action(r,l.hidden?'Hiện':'Ẩn',()=>{
     s={...s,layers:s.layers.map((layer,k)=>i===k?{...layer,hidden:!layer.hidden}:layer)}
     if(index===i)index=-1
@@ -340,6 +351,7 @@ export function photoEditor(modal){
    }).disabled=!s.layers[i+d]
   }
   action(host,'Ảnh nền',()=>choose('adjust'))
+  action(host,'Mở ảnh mới từ đầu',()=>$('#photo').click())
   action(host,'Đặt lại toàn bộ',()=>{s=original;index=-1;mode='adjust';clear();push();rebuild();inspect()})
  }
  function point(e){
@@ -405,18 +417,20 @@ export function photoEditor(modal){
  }
  canvas.onpointercancel=()=>{if(drag){s=drag.before;index=-1;clear();draw();inspect()}}
  async function load(blob,overlay=false){
-  if(!blob)return
-  const token=++job
+  if(closed||!blob)return
   try{
    if(!accept.split(',').includes(blob.type))throw Error()
    const img=await createImageBitmap(blob)
-   if(closed||token!==job){img.close();return}
+   if(closed){img.close();return}
    const {width:w,height:h}=img
    if(w*h>32000000||Math.max(w,h)>16384){img.close();msg('Tối đa 32 MP, mỗi cạnh tối đa 16.384 px.');return}
    bitmaps.add(img);clear()
    if(overlay&&s){
     const scale=Math.min(s.w/w,s.h/h)*.55
-    mode='move';add({kind:'image',img,w:w*scale,h:h*scale,matrix:matrix(shift((s.w-w*scale)/2,(s.h-h*scale)/2))});finish()
+    const n=s.layers.filter(l=>l.kind==='image').length
+    const offset=[0,.1,-.1,.2,-.2][n%5]
+    const x=(s.w-w*scale)/2+s.w*offset,y=(s.h-h*scale)/2+s.h*offset
+    mode='move';add({kind:'image',name:blob.name||'Ảnh '+(n+1),img,w:w*scale,h:h*scale,matrix:matrix(shift(x,y))});finish()
    }else{
     for(const previous of bitmaps)if(previous!==img){previous.close();bitmaps.delete(previous)}
     source=img
@@ -428,16 +442,21 @@ export function photoEditor(modal){
  function start(state){
   s=state;original={...s,w:source.width,h:source.height,matrix:identity,fx:zero(),layers:[],border:0}
   history=[];pos=-1;mode='adjust';index=-1;zoom=0;clear()
+  $('#replace').textContent='Thêm ảnh'
   $('#drop').hidden=true;$('#studio').hidden=false;push();inspect();rebuild()
  }
- $('#choose').onclick=$('#replace').onclick=()=>$('#photo').click()
+ let pending=Promise.resolve()
+ function importFiles(files,replace=false){
+  for(const file of files)pending=pending.then(()=>load(file,!replace))
+ }
+ $('#choose').onclick=$('#replace').onclick=()=>$(s?'#overlay':'#photo').click()
  for(const id of ['photo','overlay']){
   const input=$('#'+id)
-  input.onchange=()=>{load(input.files[0],id==='overlay');input.value=''}
+  input.onchange=()=>{importFiles(input.files,id==='photo');input.value=''}
  }
  root.ondragover=e=>e.preventDefault()
- root.ondrop=e=>{e.preventDefault();load(e.dataTransfer.files[0],!!s)}
- function paste(e){if(e.clipboardData.files.length){e.preventDefault();load(e.clipboardData.files[0],!!s)}}
+ root.ondrop=e=>{e.preventDefault();importFiles(e.dataTransfer.files)}
+ function paste(e){if(e.clipboardData.files.length){e.preventDefault();importFiles(e.clipboardData.files)}}
  function keys(e){
   if(!s||drag||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();restore(pos+(e.shiftKey?1:-1))}

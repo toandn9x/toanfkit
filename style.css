@@ -7,14 +7,14 @@ button,i,b,header,footer,.logo,.search,h2,.row{display:flex;align-items:center;g
 i,b{justify-content:center;font-style:normal}
 aside{position:fixed;inset:0 auto 0 0;width:242px;background:var(--soft);border-right:1px solid var(--line);padding:0 17px;display:flex;flex-direction:column;overflow:auto;z-index:3}
 .logo{font-size:25px;font-weight:850;letter-spacing:-1px;gap:0;padding:24px 10px 32px}
-.logo span,em{color:var(--accent);font-style:normal}
+.logo span,main article>section em{color:var(--accent);font-style:normal}
 .logo b,.primary{background:#f56728;color:white;border-radius:11px;padding:9px;margin-right:10px}
 .logo svg{width:23px;height:23px}
 nav button{width:100%;padding:12px 14px;margin-bottom:4px;font-weight:650;border-radius:10px;color:var(--muted)}
 nav button:hover,#theme:hover{background:var(--line)}
 nav button.active{color:var(--accent);background:var(--peach)}
 nav small{margin-left:auto;font-size:12px}
-h4{color:var(--muted);text-transform:uppercase;font-size:11px;letter-spacing:1.4px;margin:27px 14px 14px}
+nav h4{color:var(--muted);text-transform:uppercase;font-size:11px;letter-spacing:1.4px;margin:27px 14px 14px}
 footer{margin-top:auto;border-top:1px solid var(--line);padding:22px 6px;font-size:13px;font-weight:750}
 footer i{color:#14a775}footer small{display:block;font-weight:500;color:var(--muted);margin-top:4px}
 main{margin-left:242px}

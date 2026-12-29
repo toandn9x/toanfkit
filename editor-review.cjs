@@ -18,6 +18,56 @@ module.exports = async function reviewEditor(p) {
     await p.locator('[data-id="17"] .tool').click()
     await p.setInputFiles('#photo', {name:'photo.png',mimeType:'image/png',buffer:Buffer.from(photo,'base64')})
     await p.waitForSelector('.frame canvas')
+    await p.click('[data-z="200"]')
+    const wheel = deltaY => p.locator('.frame canvas').evaluate((c,deltaY)=>{
+      const r=c.getBoundingClientRect()
+      const event=new WheelEvent('wheel',{ctrlKey:true,deltaY,bubbles:true,cancelable:true,clientX:Math.round(r.left+r.width/2),clientY:Math.round(r.top+r.height/2)})
+      c.dispatchEvent(event)
+      return [event.defaultPrevented,c.getBoundingClientRect().width]
+    },deltaY)
+    const [handled,larger]=await wheel(-100)
+    assert.ok(handled && larger>720)
+    assert.ok(Math.abs((await wheel(100))[1]-720)<1)
+    const viewport=await p.locator('#viewport').boundingBox()
+    await p.mouse.move(viewport.x+viewport.width/2,viewport.y+viewport.height/2)
+    await p.keyboard.down('Control')
+    try {
+      await p.mouse.wheel(0,-120)
+      await p.waitForFunction(()=>document.querySelector('.frame canvas').getBoundingClientRect().width>720)
+    } finally {await p.keyboard.up('Control')}
+    await go('fit')
+    const overlays=await p.evaluate(()=>['red','lime'].map(color=>{
+      const c=document.createElement('canvas')
+      c.width=360;c.height=180
+      const ctx=c.getContext('2d')
+      ctx.fillStyle=color;ctx.fillRect(0,0,360,180)
+      return c.toDataURL().split(',')[1]
+    }))
+    const chooser=p.waitForEvent('filechooser')
+    await go('replace')
+    await (await chooser).setFiles(overlays.map((data,i)=>({name:i+'.png',mimeType:'image/png',buffer:Buffer.from(data,'base64')})))
+    await p.waitForSelector('#stack .edrow:nth-of-type(2)')
+    await go('export')
+    const download=p.waitForEvent('download')
+    await go('save')
+    const png=require('node:fs').readFileSync(await (await download).path(),'base64')
+    assert.deepEqual(await p.evaluate(async png=>{
+      const img=new Image()
+      img.src='data:image/png;base64,'+png
+      await img.decode()
+      const c=document.createElement('canvas')
+      c.width=360;c.height=180
+      const ctx=c.getContext('2d')
+      ctx.drawImage(img,0,0)
+      return [10,95,180].map(x=>Array.from(ctx.getImageData(x,90,1,1).data))
+    },png),[[0,0,255,255],[255,0,0,255],[0,255,0,255]])
+    await go('undo')
+    assert.equal(await p.locator('#stack .edrow').count(),1)
+    await p.setInputFiles('#overlay',{name:'again.png',mimeType:'image/png',buffer:Buffer.from(overlays[1],'base64')})
+    await p.waitForSelector('#stack .edrow:nth-of-type(2)')
+    assert.deepEqual(await p.locator('#stack .edrow button:first-child').allTextContents(),['again.png','0.png'])
+    await go('undo')
+    await go('undo')
     await go('tool-crop')
     await go('right')
     await go('export')

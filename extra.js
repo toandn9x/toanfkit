@@ -128,7 +128,10 @@ export function extra(tool,{pdf,image,input,select,range,canvas,encode,node,file
  },image.replace('type=file','type=file multiple')+range('widthPx','Chiều rộng (px)',1080,8192,1),'Tải ZIP')
  tool('Receipt Generator',11,Receipt,'Tạo phiếu thu','Ghi nhận số tiền, người nộp và lý do thu',(f,form)=>{
   const v=vals(form),paper=node('section');paper.className='paper'
-  paper.append(node('h2','PHIẾU THU'),node('p',v.ref+' · '+v.date),node('p','Người nộp: '+v.payer),node('p','Người nhận: '+v.receiver),node('h3',Number(v.amount).toLocaleString('vi-VN')+' VND'),node('p','Lý do: '+v.reason),node('p','Người nộp __________________      Người nhận __________________'))
+  const signatures=node('div')
+  signatures.className='receipt-signatures'
+  signatures.append(node('span','Người nộp'),node('span','Người nhận'))
+  paper.append(node('h2','PHIẾU THU'),node('p',[v.ref,v.date].filter(Boolean).join(' · ')),node('p','Người nộp: '+v.payer),node('p','Người nhận: '+v.receiver),node('h3',Number(v.amount).toLocaleString('vi-VN')+' VND'),node('p','Lý do: '+v.reason),signatures)
   const b=node('button','In / Lưu PDF');b.className='primary';b.onclick=()=>window.print()
   paper.append(b);return paper
  },input('ref','Số phiếu')+input('date','Ngày',new Date().toLocaleDateString('sv-SE'),'date','required')+input('payer','Người nộp','','text','required')+input('receiver','Người nhận','','text','required')+input('amount','Số tiền (VND)','','number','min=1 max=9007199254740991 required')+input('reason','Lý do','','text','required'),'Xem phiếu',null,true)

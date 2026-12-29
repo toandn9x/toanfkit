@@ -7,6 +7,7 @@ dialog:not(.editor) input[type=checkbox]{width:auto;display:inline;margin:8px 10
 .md-layout{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:14px}
 .md-layout textarea{min-height:320px;margin:0}
 .md h1{font-size:24px;letter-spacing:0}.md h2{display:block}
+.md p{color:inherit;margin:1em 0}.md pre{max-height:none}
 .md img{max-width:100%}
 .wide table{border-collapse:collapse;width:100%;margin-block:10px}
 .wide td,.wide th{border:1px solid var(--line);padding:7px;text-align:left}
@@ -24,6 +25,8 @@ dialog:not(.editor) input[type=checkbox]{width:auto;display:inline;margin:8px 10
 .paper th:nth-child(2){width:12%}
 .paper :is(td,th):not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
 .invoice-summary{text-align:right;break-inside:avoid}
+.receipt-signatures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1em;margin-top:1.5em;text-align:center;break-inside:avoid}
+.receipt-signatures span{padding-bottom:4em;border-bottom:1px solid currentColor}
 .paper button{margin-top:14px}
 @media(max-width:650px){.md-layout{grid-template-columns:1fr}.md-layout textarea{min-height:150px}}
 @media screen{#invoice-print{display:none}}

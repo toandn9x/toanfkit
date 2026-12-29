@@ -19,5 +19,27 @@ const {pathToFileURL}=require('node:url')
   await p.emulateMedia({media:'print'})
   assert.equal(await p.locator('dialog').evaluate(el=>getComputedStyle(el,'::backdrop').backdropFilter),'none')
   await p.pdf({path:process.env.TEMP+'/toanfkit-invoice-check.pdf',format:'A4',printBackground:true,margin:{top:'15mm',left:'15mm',bottom:'15mm',right:'15mm'}})
+  await p.emulateMedia({media:null})
+  await p.click('#close')
+  await p.setViewportSize({width:320,height:700})
+  await p.locator('.tool').filter({hasText:'Tạo phiếu thu'}).first().click()
+  for(const [field,value] of Object.entries({payer:'Nguyễn Văn A',receiver:'Trần Văn B',amount:'123456789',reason:'Dịch vụ '.repeat(50)}))
+   await p.fill('[name='+field+']',value)
+  await p.click('form .primary')
+  await p.waitForSelector('.paper')
+  const signatures=p.locator('.paper .receipt-signatures')
+  assert.equal(await signatures.count(),1)
+  assert.ok(await signatures.evaluate(el=>el.children[0].offsetTop===el.children[1].offsetTop && el.scrollWidth<=el.clientWidth))
+  const receipt=await p.pdf({path:process.env.TEMP+'/toanfkit-receipt-check.pdf',format:'A4',printBackground:true})
+  assert.equal((await require('pdf-lib').PDFDocument.load(receipt)).getPageCount(),1)
+  await p.click('#close')
+  await p.click('[data-id="27"] .tool')
+  await p.fill('.md-layout textarea','#### Tiêu đề\n\nNội dung *nhấn mạnh*')
+  await p.waitForSelector('.md em')
+  assert.deepEqual(await p.locator('.md').evaluate(el=>[
+   getComputedStyle(el.querySelector('h4')).textTransform,
+   getComputedStyle(el.querySelector('em')).fontStyle,
+   getComputedStyle(el.querySelector('p')).color===getComputedStyle(el).color
+  ]),['none','italic',true])
  }finally{await browser.close()}
 })()

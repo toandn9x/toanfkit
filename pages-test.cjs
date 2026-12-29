@@ -47,6 +47,11 @@ const server=require('http').createServer((req,res)=>{
  let browser
  try{
   browser=await chromium.launch({channel:'msedge'})
+  const editor=await browser.newPage()
+  editor.setDefaultTimeout(8000)
+  await editor.goto(origin+'/')
+  await require('./editor-review.cjs')(editor)
+  await editor.close()
   const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true})
   p.setDefaultTimeout(6000)
   const errors=[]
