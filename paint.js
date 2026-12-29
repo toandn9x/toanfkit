@@ -68,8 +68,6 @@ export function paint(ctx,l,selected=false){
  if(selected){
   const m=ctx.getTransform(),unit=1/Math.hypot(m.a,m.b)
   ctx.strokeStyle='#546cff';ctx.lineWidth=unit*2;ctx.strokeRect(x,y,w,h)
-  ctx.fillStyle='#fff';ctx.fillRect(x+w-5*unit,y+h-5*unit,10*unit,10*unit)
-  ctx.strokeRect(x+w-5*unit,y+h-5*unit,10*unit,10*unit)
   ctx.restore();return
  }
  ctx.globalAlpha=l.opacity/100

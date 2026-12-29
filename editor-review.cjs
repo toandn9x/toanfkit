@@ -66,6 +66,62 @@ module.exports = async function reviewEditor(p) {
     await p.setInputFiles('#overlay',{name:'again.png',mimeType:'image/png',buffer:Buffer.from(overlays[1],'base64')})
     await p.waitForSelector('#stack .edrow:nth-of-type(2)')
     assert.deepEqual(await p.locator('#stack .edrow button:first-child').allTextContents(),['again.png','0.png'])
+    const handles=()=>p.locator('.resize-corner').evaluateAll(nodes=>nodes.map(node=>{
+      const r=node.getBoundingClientRect()
+      return [r.x+r.width/2,r.y+r.height/2]
+    }))
+    await p.locator('#stack .edrow button:first-child').last().click()
+    const [cx,cy]=(await handles())[3]
+    await p.mouse.move(cx,cy)
+    await p.mouse.down()
+    await p.mouse.move(cx-30,cy-15)
+    await p.mouse.up()
+    assert.equal(await p.textContent('#stack .edrow button.active'),'0.png')
+    await go('undo')
+    await go('tool-resize')
+    await p.locator('#stack .edrow').last().getByText('↑',{exact:true}).click()
+    for(const step of ['undo','redo','undo']){
+      await go(step)
+      assert.equal(await p.textContent('#stack .edrow button.active'),'0.png','Keep selected layer when undoing layer reorder')
+    }
+    for(const layer of ['0','1']){
+      for(let i=0;i<4;i++){
+        await p.selectOption('#resizeLayer',layer)
+        const before=await handles(),[x,y]=before[i],[ax,ay]=before[3-i]
+        const other=String(1-Number(layer))
+        await p.selectOption('#resizeLayer',other)
+        const untouched=await handles()
+        await p.selectOption('#resizeLayer',layer)
+        await p.mouse.move(x,y)
+        await p.mouse.down()
+        await p.mouse.move(x+(ax-x)*.2,y+(ay-y)*.2,{steps:4})
+        await p.mouse.up()
+        assert.equal(await p.inputValue('#resizeLayer'),layer)
+        const after=await handles()
+        assert.ok(Math.abs(after[i][0]-x) > 10)
+        assert.ok(Math.hypot(after[3-i][0]-ax,after[3-i][1]-ay)<1)
+        await p.selectOption('#resizeLayer',other)
+        assert.deepEqual(await handles(),untouched)
+        await go('undo')
+      }
+    }
+    console.log('Both overlapping layers resized independently from all four corners')
+    await go('tool-crop')
+    const area=await p.locator('.frame canvas').boundingBox()
+    await p.mouse.move(area.x+area.width*.35,area.y+area.height*.35)
+    await p.mouse.down()
+    await p.mouse.move(area.x+area.width*.65,area.y+area.height*.65)
+    await p.mouse.up()
+    await go('crop')
+    await go('tool-resize')
+    await p.selectOption('#resizeLayer','0')
+    const cropped=await p.locator('.frame canvas').boundingBox()
+    const inside=([x,y])=>x>cropped.x&&x<cropped.x+cropped.width&&y>cropped.y&&y<cropped.y+cropped.height
+    assert.ok(!(await handles()).some(inside))
+    await go('fitLayer')
+    assert.ok((await handles()).every(inside))
+    await go('undo')
+    await go('undo')
     await go('undo')
     await go('undo')
     await go('tool-crop')

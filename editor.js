@@ -2,9 +2,9 @@
 import {background,composite,controls,zero,matrix,local,bounds} from './paint'
 import './editor.css'
 
-const shortcuts={v:'move',c:'crop',t:'text',r:'rect',o:'ellipse',a:'arrow',l:'line',b:'brush',e:'erase'}
+const shortcuts={v:'move',s:'resize',c:'crop',t:'text',r:'rect',o:'ellipse',a:'arrow',l:'line',b:'brush',e:'erase'}
 const modes={
- move:['Chọn và di chuyển',MousePointer2],crop:['Cắt và xoay',Crop],adjust:['Điều chỉnh',SlidersHorizontal],
+ move:['Chọn và di chuyển',MousePointer2],resize:['Đổi kích thước lớp',Maximize],crop:['Cắt và xoay',Crop],adjust:['Điều chỉnh',SlidersHorizontal],
  filters:['Bộ lọc',Sparkles],text:['Văn bản',Type],rect:['Hình chữ nhật',Square],ellipse:['Hình elip',Circle],
  arrow:['Mũi tên',ArrowUpRight],line:['Đường thẳng',Minus],brush:['Cọ vẽ',Brush],erase:['Tẩy nét và lớp phủ',Eraser],
  frame:['Khung viền',Frame],layers:['Các lớp',Layers],image:['Chèn ảnh',ImagePlus]
@@ -62,6 +62,11 @@ export function photoEditor(modal){
  handle.id='rotateText'
  handle.hidden=true
  canvas.after(handle)
+ const corners=[[0,0],[1,0],[0,1],[1,1]].map(([u,v])=>{
+  const dot=document.createElement('span')
+  dot.className='resize-corner';dot.hidden=true;canvas.after(dot)
+  return {u,v,dot}
+ })
  icon('#rotateText',RotateCw,'Kéo để xoay chữ tự do')
  const msg=t=>$('#message').textContent=t
  function icon(selector,sym,title){
@@ -111,6 +116,16 @@ export function photoEditor(modal){
  }
  function positionHandle(){
   const l=selected()
+  const show=l&&!l.hidden&&mode!=='export'
+  for(const {dot} of corners)dot.hidden=!show
+  if(show){
+   const [x,y,w,h]=bounds(l),m=new DOMMatrix(l.matrix)
+   for(const {u,v,dot} of corners){
+    const p=m.transformPoint({x:x+u*w,y:y+v*h})
+    dot.style.left=p.x/s.w*100+'%'
+    dot.style.top=p.y/s.h*100+'%'
+   }
+  }
   handle.hidden=!l||l.hidden||l.kind!=='text'||mode==='export'
   if(handle.hidden)return
   const r=canvas.getBoundingClientRect()
@@ -181,7 +196,12 @@ export function photoEditor(modal){
   if(mode==='export'&&(s.w!==history[n].w||s.h!==history[n].h)){
    ew.value=history[n].w;eh.value=history[n].h
   }
-  s=history[pos=n];index=-1;clear();buttons();rebuild();inspect()
+  const next=history[n]
+  const retained=next.layers.indexOf(selected())
+  if(mode!=='resize')index=-1
+  else if(retained>=0)index=retained
+  else if(next.layers.length!==s.layers.length||next.layers[index]?.hidden)index=-1
+  s=next;pos=n;clear();buttons();rebuild();inspect()
  }
  $('#undo').onclick=()=>restore(pos-1)
  $('#redo').onclick=()=>restore(pos+1)
@@ -201,7 +221,9 @@ export function photoEditor(modal){
  function choose(key){
   if(key==='export'){ $('#ew').value=s.w;$('#eh').value=s.h }
   if(key==='image')return $('#overlay').click()
-  clear();mode=key;index=-1;$(".inspector").scrollTop=0
+  clear();mode=key;$(".inspector").scrollTop=0
+  if(key!=='resize')index=-1
+  else if(!selected()||selected().hidden)index=s.layers.findLastIndex(l=>!l.hidden)
   if(key==='text')msg('Bấm vào ảnh để đặt chữ.')
   if(key!=='text')msg('');draw();inspect()
  }
@@ -250,7 +272,34 @@ export function photoEditor(modal){
   canvas.style.cursor=mode==='move'?'move':mode==='text'?'text':'crosshair'
   const pending=mode==='text'&&!selected()
   const l=pending?{kind:'text',font:fonts[0],weight:'700',size:Math.max(8,Math.round(Math.min(s.w,s.h)/10)),align:'left',color:'#ffffff',shadow:true,bgColor:'#151515',opacity:100,...textStyle}:selected()
-  if(mode==='adjust'){
+  if(mode==='resize'){
+   heading('Đổi kích thước lớp')
+   const picker=document.createElement('select')
+   picker.id='resizeLayer';picker.setAttribute('aria-label','Chọn lớp')
+   for(let i=s.layers.length-1;i>=0;i--){
+    const layer=s.layers[i]
+    const option=new Option((i+1)+' · '+(layer.name||layer.text||modes[layer.kind][0]),i)
+    option.disabled=!!layer.hidden;picker.add(option)
+   }
+   picker.value=String(index)
+   picker.onchange=()=>{index=Number(picker.value);draw();stack();fitLayer.disabled=false}
+   if(s.layers.length)panel.append(picker)
+   const hint=document.createElement('p')
+   hint.textContent=s.layers.some(l=>!l.hidden)?'Chọn lớp rồi kéo một trong bốn góc để đổi kích thước theo tỷ lệ. Kéo bên trong để di chuyển.':'Hãy chèn ảnh hoặc hiện một lớp để chỉnh kích thước.'
+   panel.append(hint)
+   const fitLayer=action(panel,'Đưa lớp vào giữa khung',()=>{
+    const layer=selected()
+    if(!layer||layer.hidden)return
+    const [x,y,w,h]=bounds(layer),m=new DOMMatrix(layer.matrix)
+    const center=m.transformPoint({x:x+w/2,y:y+h/2})
+    const width=Math.abs(m.a*w)+Math.abs(m.c*h),height=Math.abs(m.b*w)+Math.abs(m.d*h)
+    const scale=Math.min(1,.9*s.w/(width||1),.9*s.h/(height||1))
+    patch(move(layer,shift(s.w/2,s.h/2).scale(scale).translate(-center.x,-center.y)))
+    finish()
+   })
+   fitLayer.id='fitLayer'
+   fitLayer.disabled=!l||l.hidden
+  }else if(mode==='adjust'){
    let i=0
    for(const [group,...labels] of controls){
     heading(group)
@@ -277,6 +326,7 @@ export function photoEditor(modal){
    field('Màu viền','color',s.borderColor,v=>{s={...s,borderColor:v};draw()})
   }else if(l){
    heading(pending?'Chữ mới · Bấm vào ảnh để đặt chữ':modes[l.kind][0])
+   if(l.kind==='image')action(panel,'Đổi kích thước lớp (S)',()=>choose('resize'))
    const update=values=>{if(pending)Object.assign(textStyle,values);else patch(values)}
    const prop=(k,label,type,min,max,items)=>field(label,type,l[k]??({weight:l.bold?'700':'400',outlineColor:'#000000',outlineWidth:2})[k],v=>{
     update({[k]:v});if(k==='color')color=v;if(k==='stroke')stroke=v;if(k==='fill')fill=v;draw()
@@ -327,7 +377,7 @@ export function photoEditor(modal){
     if(['rect','ellipse'].includes(mode))field('Tô kín','checkbox',fill,v=>fill=v)
    }
    if(mode==='text')action(panel,'Thêm chữ',()=>textAt(s.w*.2,s.h*.4))
-   if(mode==='move')panel.insertAdjacentHTML('beforeend','<p>Kéo lớp để di chuyển. Kéo góc dưới bên phải để đổi kích thước.</p>')
+   if(mode==='move')panel.insertAdjacentHTML('beforeend','<p>Kéo lớp để di chuyển. Kéo một trong bốn góc để đổi kích thước.</p>')
   }
   stack()
  }
@@ -339,7 +389,7 @@ export function photoEditor(modal){
   const host=$('#stack');host.innerHTML='<h3>Các lớp ('+s.layers.length+')</h3>'
   for(let i=s.layers.length-1;i>=0;i--){
    const l=s.layers[i],r=document.createElement('div');r.className='edrow';host.append(r)
-   action(r,l.text||l.name||modes[l.kind][0],()=>{index=i;mode='move';clear();draw();inspect()}).classList.toggle('active',index===i)
+   action(r,l.text||l.name||modes[l.kind][0],()=>{if(l.hidden)return;index=i;if(mode!=='resize')mode='move';clear();draw();inspect()}).classList.toggle('active',index===i)
    action(r,l.hidden?'Hiện':'Ẩn',()=>{
     s={...s,layers:s.layers.map((layer,k)=>i===k?{...layer,hidden:!layer.hidden}:layer)}
     if(index===i)index=-1
@@ -347,7 +397,7 @@ export function photoEditor(modal){
    })
    for(const d of [1,-1])action(r,d>0?'↑':'↓',()=>{
     const layers=s.layers.slice();layers.splice(i,1);layers.splice(i+d,0,l)
-    clear();s={...s,layers};mode='move';index=i+d;finish()
+    clear();s={...s,layers};if(mode!=='resize')mode='move';index=i+d;finish()
    }).disabled=!s.layers[i+d]
   }
   action(host,'Ảnh nền',()=>choose('adjust'))
@@ -363,15 +413,28 @@ export function photoEditor(modal){
   const [x,y]=point(e)
   canvas.setPointerCapture(e.pointerId)
   const gap=12*s.w/canvas.getBoundingClientRect().width
-  if(['move','layers','text'].includes(mode)){
+  if(['move','layers','text','resize'].includes(mode)){
+   const active=selected()
+   if(active&&!active.hidden){
+    const [a,b,w,h]=bounds(active),[u,v]=local(active,x,y)
+    const corner=hitCorner(e)
+    if(corner){
+     const p=a+(1-corner.u)*w,q=b+(1-corner.v)*h
+     drag={x,y,l:active,kind:'scale',before:s,p,q,u,v,wx:(2*corner.u-1)*w,hy:(2*corner.v-1)*h}
+     return
+    }
+    if(mode==='resize'){
+     if(u>=a&&u<=a+w&&v>=b&&v<=b+h)drag={x,y,l:active,kind:'move',before:s}
+     return
+    }
+   }
    for(let i=s.layers.length-1;i>=0;i--){
     const l=s.layers[i]
     if(l.hidden)continue
     const [a,b,w,h]=bounds(l),[u,v]=local(l,x,y)
     const tolerance=gap/Math.hypot(l.matrix[0],l.matrix[1])
-    const scale=i===index&&Math.hypot(u-a-w,v-b-h)<tolerance
-    if(scale||(u>=a-tolerance/2&&u<=a+w+tolerance/2&&v>=b-tolerance/2&&v<=b+h+tolerance/2)){
-     index=i;drag={x,y,l,kind:scale?'scale':'move',before:s}
+    if(u>=a-tolerance/2&&u<=a+w+tolerance/2&&v>=b-tolerance/2&&v<=b+h+tolerance/2){
+     index=i;drag={x,y,l,kind:'move',before:s}
      draw();inspect();return
     }
    }
@@ -383,7 +446,21 @@ export function photoEditor(modal){
   clear();drag={x,y,kind:mode,before:s}
   if(mode!=='crop')add({kind:mode,matrix:matrix(shift(x,y)),w:0,h:0,points:['brush','erase'].includes(mode)?[[0,0]]:null})
  }
+ function hitCorner(e){
+  let best,dist=e.pointerType==='touch'?22:12
+  for(const corner of corners){
+   if(corner.dot.hidden)continue
+   const r=corner.dot.getBoundingClientRect()
+   const d=Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)
+   if(d<dist){best=corner;dist=d}
+  }
+  return best
+ }
  canvas.onpointermove=e=>{
+  if(!drag&&selected()&&mode!=='export'){
+   const corner=hitCorner(e)
+   canvas.style.cursor=corner?(corner.u===corner.v?'nwse-resize':'nesw-resize'):'move'
+  }
   if(!drag||!e.isPrimary)return
   const [x,y]=point(e),{x:a,y:b,kind,l}=drag
   let dx=x-a,dy=y-b
@@ -401,8 +478,8 @@ export function photoEditor(modal){
   }
   if(kind==='move')patch(move(l,shift(dx,dy)))
   else if(kind==='scale'){
-   const [u,v]=local(l,x,y),[p,q,w,h]=bounds(l)
-   const ratio=Math.max(.02,Math.min(50,Math.hypot(u-p,v-q)/Math.max(1,Math.hypot(w,h))))
+   const [u,v]=local(l,x,y),{p,q,wx,hy}=drag
+   const ratio=Math.max(.02,Math.min(50,1+((u-drag.u)*wx+(v-drag.v)*hy)/(wx*wx+hy*hy||1)))
    patch({matrix:matrix(new DOMMatrix(l.matrix).translate(p,q).scale(ratio).translate(-p,-q))})
   }else if(selected().points)selected().points.push([dx,dy])
   else patch({w:dx,h:dy})
